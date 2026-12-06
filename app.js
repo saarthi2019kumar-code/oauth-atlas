@@ -225,21 +225,29 @@
     say(`Resolving "${raw}" to its official website (Wikidata)`);
     try {
       const search = await fetch(
-        "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&limit=3&search=" +
+        "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&limit=8&search=" +
         encodeURIComponent(raw)
       ).then((r) => r.json());
-      const hit = (search.search || [])[0];
-      if (hit) {
+      const hits = search.search || [];
+      if (hits.length) {
+        const ids = hits.map((h) => h.id).join("|");
         const ent = await fetch(
-          `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&ids=${hit.id}&props=claims&languages=en`
+          `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&ids=${ids}&props=claims&languages=en`
         ).then((r) => r.json());
-        const claims = ent.entities && ent.entities[hit.id] && ent.entities[hit.id].claims;
-        const p856 = claims && claims.P856;
-        if (p856 && p856[0]) {
-          const url = p856[0].mainsnak.datavalue.value;
-          const dm = url.match(/^https?:\/\/([^/\s]+)/i);
-          if (dm) return { domain: dm[1].replace(/^www\./, ""), via: `Wikidata (${hit.label || hit.id})` };
-        }
+        const softwareish = /software|app|application|platform|service|company|website|tool|product/i;
+        const withSite = hits
+          .map((hit) => {
+            const claims = ent.entities && ent.entities[hit.id] && ent.entities[hit.id].claims;
+            const p856 = claims && claims.P856;
+            const url = p856 && p856[0] && p856[0].mainsnak.datavalue.value;
+            const dm = url && url.match(/^https?:\/\/([^/\s]+)/i);
+            return dm ? { hit, domain: dm[1].replace(/^www\./, "") } : null;
+          })
+          .filter(Boolean);
+        const pick =
+          withSite.find((c) => softwareish.test(`${c.hit.label || ""} ${c.hit.description || ""}`)) ||
+          withSite[0];
+        if (pick) return { domain: pick.domain, via: `Wikidata (${pick.hit.label || pick.hit.id})` };
       }
     } catch (e) { /* fall through */ }
     return null;
