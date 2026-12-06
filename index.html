@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OAuth Atlas — OAuth app setup guides for agent builders</title>
+<meta name="description" content="Look up any app and get a clear, sourced guide to creating and approving its OAuth app: difficulty, time, approval wait, requirements, and what an agent can do for you.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">OAuth&nbsp;Atlas</a>
+    <nav>
+      <a href="#/">Library</a>
+      <a href="#/generate">Generate a guide</a>
+      <a href="#/method">Method</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <!-- Library view -->
+  <section id="view-library">
+    <div class="hero">
+      <h1>Will this OAuth app take an hour or six weeks?</h1>
+      <p class="lede">Sourced, shareable setup guides for provider OAuth apps — what it takes to create one, get it approved, and where you will get stuck. Look up an app, or let the agent investigate one live.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#/generate">Generate a guide for any app</a>
+      </div>
+    </div>
+
+    <div class="library-controls">
+      <input id="library-search" type="search" placeholder="Search apps… (e.g. Slack, Google, Notion)" autocomplete="off">
+      <div class="diff-filters" id="diff-filters">
+        <button data-diff="" class="chip active">All</button>
+        <button data-diff="easy" class="chip">Easy</button>
+        <button data-diff="medium" class="chip">Medium</button>
+        <button data-diff="hard" class="chip">Hard</button>
+      </div>
+    </div>
+    <div id="guide-grid" class="guide-grid"></div>
+    <p class="library-note">Seed library researched and verified against primary sources in December 2026. Anything not verified is marked. <a href="#/method">How guides are made →</a></p>
+  </section>
+
+  <!-- Generate view -->
+  <section id="view-generate" hidden>
+    <h1>Generate a guide for any app</h1>
+    <p class="lede">Enter an app name or website. The agent resolves the product, finds its developer platform, reads the real OAuth and app-review documentation, and composes a sourced guide — usually in under a minute.</p>
+    <form id="generate-form" class="generate-form">
+      <input id="generate-input" type="text" placeholder="App name or website, e.g. “Linear” or https://cal.com" autocomplete="off" required>
+      <button class="btn btn-primary" type="submit">Investigate</button>
+    </form>
+    <div id="agent-progress" class="agent-progress" hidden></div>
+    <div id="generate-result"></div>
+    <details class="byo-key">
+      <summary>Optional: use your own LLM key for the write-up</summary>
+      <p>By default the agent composes the guide deterministically from the evidence it extracts. If you provide an OpenAI-compatible endpoint, the collected evidence is sent to that model for the final write-up instead. Keys are stored only in your browser's localStorage and sent only to the endpoint you configure.</p>
+      <div class="byo-fields">
+        <input id="llm-endpoint" type="url" placeholder="Endpoint, e.g. https://api.openai.com/v1/chat/completions">
+        <input id="llm-model" type="text" placeholder="Model, e.g. gpt-4o-mini">
+        <input id="llm-key" type="password" placeholder="API key">
+        <button id="llm-save" class="btn" type="button">Save</button>
+        <button id="llm-clear" class="btn" type="button">Clear</button>
+        <span id="llm-status"></span>
+      </div>
+    </details>
+  </section>
+
+  <!-- Method view -->
+  <section id="view-method" hidden>
+    <h1>How guides are made</h1>
+    <div class="prose">
+      <h2>The problem</h2>
+      <p>A developer building an AI agent on a platform like Composio can use a managed OAuth app to start immediately — but to launch under their own brand they need their own OAuth app with each provider. That path is wildly uneven: GitHub takes two minutes with no approval; Google's sensitive scopes trigger a verification that can take weeks; LinkedIn gates scopes behind product applications. Today developers discover this by reading scattered docs or emailing providers. OAuth Atlas makes the path visible up front.</p>
+      <h2>What a guide contains</h2>
+      <ul>
+        <li><strong>Difficulty and time</strong> — expected setup effort and approval wait, with the reasons.</li>
+        <li><strong>Steps</strong> — where to register the app, what to configure, how consent and token exchange work for that provider.</li>
+        <li><strong>Requirements and gotchas</strong> — the things that block approval or surprise you mid-launch.</li>
+        <li><strong>Agent vs human</strong> — what an agent can do for you (research, form-filling, monitoring) and where a human must take over (accounts, legal review, verification video).</li>
+        <li><strong>Sources</strong> — every claim links to the primary doc it came from.</li>
+      </ul>
+      <h2>How the live agent works</h2>
+      <ol>
+        <li><strong>Resolve</strong> — the app name is resolved to its official website (Wikidata), or the given domain is used directly.</li>
+        <li><strong>Discover</strong> — the agent fetches the site, finds its developer portal and OAuth documentation, and reads the most relevant pages.</li>
+        <li><strong>Extract</strong> — it pulls signals: registration console URL, OAuth endpoints, and language about review, verification, approval, admin consent, and payment gates.</li>
+        <li><strong>Compose</strong> — a guide is assembled from the evidence with an explicit difficulty call, and every section keeps its source links. Unverified inferences are labeled as such.</li>
+      </ol>
+      <h2>What was tested, and honesty about limits</h2>
+      <ul>
+        <li>Seed guides were researched by an agent reading primary documentation (December 2026) and cross-checked against at least two sources per app where possible. The verification note on each guide says exactly what was confirmed and what was not.</li>
+        <li>Live-generated guides depend on what the provider publishes and what the fetch layer can reach. Some developer portals are JavaScript-heavy or login-walled; when the agent cannot read them it says so instead of guessing.</li>
+        <li>No provider accounts were created and no approval flows were submitted for this demo; approval-time figures come from provider documentation and are labeled as estimates.</li>
+        <li>This is a focused slice: the seed library is a sample of the 100-app goal, chosen to span the difficulty range.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Guide detail view -->
+  <section id="view-guide" hidden>
+    <div id="guide-detail"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>OAuth Atlas — a take-home assignment for Composio (APM, Integrations). Built December 2026. Guides are research aids, not legal or provider advice; always confirm against the linked primary sources.</p>
+  </div>
+</footer>
+
+<script src="guides.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
