@@ -295,6 +295,8 @@
         const start = Math.max(0, m.index - 90);
         const end = Math.min(text.length, m.index + m[0].length + 90);
         let snippet = text.slice(start, end).replace(/\s+/g, " ").trim();
+        // Skip matches inside navigation/link markup — e.g. a "Pricing" nav link is not a payment gate.
+        if (snippet.includes("](") || snippet.includes("http")) continue;
         found.push({ kind: sig.kind, weight: sig.weight, label: sig.label, snippet });
         count++;
       }
@@ -395,7 +397,10 @@
     });
 
     const requirements = [];
+    const reqSeen = new Set();
     for (const s of signals) {
+      if (reqSeen.has(s.kind)) continue;
+      reqSeen.add(s.kind);
       requirements.push({ text: `${s.label.charAt(0).toUpperCase() + s.label.slice(1)} — evidence: ${s.snippet}` });
     }
     if (!requirements.length) {
