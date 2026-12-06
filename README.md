@@ -21,7 +21,7 @@ Built as a take-home assignment (APM, Integrations). Budget: 6–8 hours.
 2. **Agent vs human split on every guide.** A developer planning their week needs to know what can be delegated (research, drafting, monitoring) and what cannot (accounts, legal verification, demo videos).
 3. **No-backend architecture.** Static site + in-browser agent. Reasons: zero cost, nothing to keep alive, share links carry the guide itself, and the whole thing is auditable in one repo. Trade-off: live fetches go through a reader proxy and depend on what providers publish in fetchable form.
 4. **Honesty as a feature.** Every guide carries a verification note saying exactly what was confirmed from primary sources and what is marked unverified. Live generation reports failures (login-walled portals) instead of guessing.
-5. **Optional bring-your-own-key LLM write-up.** The default composition is deterministic (evidence quotes → template), which keeps it free and reproducible. If a reviewer configures an OpenAI-compatible endpoint in the settings, the collected evidence is sent to that model for the narrative instead — the evidence pipeline is identical either way.
+5. **Deterministic composition.** The agent assembles the guide from extracted evidence quotes and a structured template rather than free-writing from a model's memory. That keeps every claim traceable to a fetched page, costs nothing, and behaves identically for every reviewer.
 
 ## How it works (live agent pipeline)
 
@@ -45,7 +45,7 @@ Built as a take-home assignment (APM, Integrations). Budget: 6–8 hours.
 ## Limitations
 
 - Live fetches run through a public reader proxy (r.jina.ai): rate-limited, and it cannot read login-walled or JavaScript-only portals. When it fails, the agent says so instead of guessing.
-- The deterministic writer is conservative: it quotes evidence rather than synthesizing deeply. The optional BYO-key mode produces richer prose from the same evidence.
+- The deterministic writer is conservative: it quotes evidence rather than synthesizing deeply, so prose can feel repetitive across guides.
 - Difficulty classification is heuristic (weighted signals). It errs toward labeling things "hard" when review language appears.
 - The seed library is a 10-app sample of the 100-app goal, chosen to span the difficulty range; the pipeline generalizes, the curation does not pretend to.
 - Share links encode the whole guide in the URL; they are long.

@@ -116,10 +116,6 @@ main { padding: 32px 0 64px; min-height: 60vh; }
 .guide-actions { display: flex; gap: 10px; margin: 18px 0 4px; flex-wrap: wrap; }
 .confidence { font-size: 13px; color: var(--ink-soft); }
 
-.byo-key { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; color: var(--ink-soft); }
-.byo-fields { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.byo-fields input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; min-width: 200px; }
-
 .prose { max-width: 760px; }
 .prose h2 { margin-top: 26px; }
 

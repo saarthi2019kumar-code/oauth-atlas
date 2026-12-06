@@ -525,16 +525,8 @@
       endpoints.console = endpoints.console || e.console;
     }
 
-    const llm = getLLMConfig();
-    let guide;
-    if (llm) {
-      say(`Composing guide with your configured model (${llm.model})`);
-      guide = await composeWithLLM(query, domain, resolved.via, pages, signals, endpoints, llm, say);
-    }
-    if (!guide) {
-      say(`Composing the guide from extracted evidence`);
-      guide = composeGuide(query, domain, resolved.via, pages, signals, endpoints);
-    }
+    say(`Composing the guide from extracted evidence`);
+    const guide = composeGuide(query, domain, resolved.via, pages, signals, endpoints);
 
     finishSteps();
     renderGuideDetail(guide, resultEl, { generated: true });
@@ -543,76 +535,6 @@
       "beforeend",
       `<p class="confidence" style="word-break:break-all;">Shareable link: <a href="${esc(link)}">${esc(link.slice(0, 90))}…</a></p>`
     );
-  }
-
-  /* ---------- optional BYO-key LLM composition ---------- */
-
-  function getLLMConfig() {
-    try {
-      const raw = localStorage.getItem("oauth-atlas-llm");
-      if (!raw) return null;
-      const cfg = JSON.parse(raw);
-      if (cfg && cfg.endpoint && cfg.key && cfg.model) return cfg;
-    } catch (e) { /* ignore */ }
-    return null;
-  }
-
-  async function composeWithLLM(query, domain, via, pages, signals, endpoints, cfg, say) {
-    const evidence = pages.slice(0, 6).map((p) => {
-      return `### Source: ${p.title} (${p.url})\n` + p.text.replace(/[#*>\[\]()]/g, " ").replace(/\s+/g, " ").slice(0, 3500);
-    }).join("\n\n");
-    const prompt = `You are building an OAuth setup guide for the app "${query}" (${domain}), for a developer who needs to create and approve an OAuth app with this provider so their users can connect it to an AI agent.
-
-Using ONLY the evidence below (quoted from fetched pages on ${domain}), return a JSON object with exactly these keys:
-- summary: 2 sentences on how hard this is overall
-- difficulty: { level: "easy"|"medium"|"hard", reasons: string[] } (each reason grounded in the evidence)
-- time_estimate: { setup: string, approval: string }
-- steps: [{ title, detail, url? }] (4-6 concrete steps: find portal, register app, configure redirect/scopes, review prep if any, test)
-- requirements: [{ text, unverified?: boolean }] (requirements/gotchas; mark anything not directly evidenced as unverified)
-- agent_can_do: string
-- human_needed: string
-Rules: never invent facts not in the evidence; keep provider names and URLs exact; plain JSON only, no markdown fences.
-
-EVIDENCE:
-${evidence}`;
-
-    try {
-      const res = await fetch(cfg.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.key },
-        body: JSON.stringify({
-          model: cfg.model,
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.2,
-        }),
-      });
-      if (!res.ok) { say(`Model call failed (${res.status}); falling back to deterministic composition`); return null; }
-      const data = await res.json();
-      const text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
-      return {
-        id: "gen-" + Date.now().toString(36),
-        app: query.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0],
-        domain,
-        generated_at: new Date().toISOString(),
-        generation: `live agent (evidence pipeline + ${cfg.model} write-up)`,
-        summary: parsed.summary,
-        difficulty: { level: parsed.difficulty.level, reasons: parsed.difficulty.reasons },
-        time_estimate: parsed.time_estimate,
-        steps: parsed.steps,
-        requirements: parsed.requirements,
-        agent_can_do: parsed.agent_can_do,
-        human_needed: parsed.human_needed,
-        verification: {
-          status: "generated",
-          notes: `Evidence collected from ${pages.length} fetched page(s) on ${domain} (resolved via ${via}); write-up by ${cfg.model} constrained to that evidence. Confirm against the linked sources before relying on this guide.`,
-        },
-        sources: pages.slice(0, 6).map((p) => ({ title: p.title, url: p.url, accessed: new Date().toISOString().slice(0, 10) })),
-      };
-    } catch (e) {
-      say(`Model composition failed (${String(e).slice(0, 80)}); falling back to deterministic composition`);
-      return null;
-    }
   }
 
   /* ---------- wire up ---------- */
@@ -640,26 +562,6 @@ ${evidence}`;
         $("#generate-result").innerHTML = `<div class="error-box">The agent hit an unexpected error: ${esc(String(err)).slice(0, 200)}</div>`;
       }
       btn.disabled = false; btn.textContent = "Investigate";
-    });
-
-    // BYO-key settings
-    const cfg = getLLMConfig();
-    if (cfg) {
-      $("#llm-endpoint").value = cfg.endpoint;
-      $("#llm-model").value = cfg.model;
-      $("#llm-key").value = cfg.key;
-      $("#llm-status").textContent = "Using " + cfg.model;
-    }
-    $("#llm-save").addEventListener("click", () => {
-      const v = { endpoint: $("#llm-endpoint").value.trim(), model: $("#llm-model").value.trim(), key: $("#llm-key").value.trim() };
-      if (!v.endpoint || !v.model || !v.key) { $("#llm-status").textContent = "Fill all three fields."; return; }
-      localStorage.setItem("oauth-atlas-llm", JSON.stringify(v));
-      $("#llm-status").textContent = "Saved. Using " + v.model;
-    });
-    $("#llm-clear").addEventListener("click", () => {
-      localStorage.removeItem("oauth-atlas-llm");
-      $("#llm-endpoint").value = ""; $("#llm-model").value = ""; $("#llm-key").value = "";
-      $("#llm-status").textContent = "Cleared. Deterministic composition active.";
     });
 
     window.addEventListener("hashchange", route);

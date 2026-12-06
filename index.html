@@ -53,18 +53,6 @@
     </form>
     <div id="agent-progress" class="agent-progress" hidden></div>
     <div id="generate-result"></div>
-    <details class="byo-key">
-      <summary>Optional: use your own LLM key for the write-up</summary>
-      <p>By default the agent composes the guide deterministically from the evidence it extracts. If you provide an OpenAI-compatible endpoint, the collected evidence is sent to that model for the final write-up instead. Keys are stored only in your browser's localStorage and sent only to the endpoint you configure.</p>
-      <div class="byo-fields">
-        <input id="llm-endpoint" type="url" placeholder="Endpoint, e.g. https://api.openai.com/v1/chat/completions">
-        <input id="llm-model" type="text" placeholder="Model, e.g. gpt-4o-mini">
-        <input id="llm-key" type="password" placeholder="API key">
-        <button id="llm-save" class="btn" type="button">Save</button>
-        <button id="llm-clear" class="btn" type="button">Clear</button>
-        <span id="llm-status"></span>
-      </div>
-    </details>
   </section>
 
   <!-- Method view -->
