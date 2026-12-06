@@ -466,7 +466,11 @@
     const candidateUrls = new Set();
     if (home.ok) {
       const links = extractLinks(home.text, domain);
-      links.filter((l) => DOCS_HINT.test(l)).slice(0, 8).forEach((l) => candidateUrls.add(l));
+      links
+        .filter((l) => DOCS_HINT.test(l))
+        .filter((l) => !/\.(png|jpe?g|svg|gif|webp|ico|css|js|woff2?)(\?|$)/i.test(l) && !l.includes("/_next/"))
+        .slice(0, 8)
+        .forEach((l) => candidateUrls.add(l));
     }
     DEV_PATHS.forEach((p) => candidateUrls.add("https://" + domain + p));
     [`https://developers.${domain}`, `https://docs.${domain}`, `https://api.${domain}`].forEach((u) => candidateUrls.add(u));
